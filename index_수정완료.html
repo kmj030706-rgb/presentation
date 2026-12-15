@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>주소가 사다리의 입구다 — 교육 불평등의 도시 공간 지도</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg-outer: #E9EDF3;
+      --bg-slide: #FFFFFF;
+      --bg-tint: #F5F7FA;
+      --blue: #007BFF;
+      --blue-deep: #0056D2;
+      --blue-soft: #EBF4FF;
+      --sky: #38BDF8;
+      --ink: #0F172A;
+      --ink-body: #334155;
+      --ink-muted: #64748B;
+      --line: #E2E8F0;
+      --pill-gray: #94A3B8;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-outer);
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* 16:9 Stage Container */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: padding-bottom 0.28s var(--ease);
+    }
+
+    body.notes-open #viewport {
+      padding-bottom: 185px;
+    }
+
+    #stage {
+      width: 1280px;
+      height: 720px;
+      background: var(--bg-slide);
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      box-shadow: 0 24px 70px rgba(15, 23, 42, 0.14);
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    /* Top Minimal Progress Line */
+    #progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: transparent;
+      z-index: 60;
+    }
+
+    #progress-fill {
+      height: 100%;
+      width: 14.28%;
+      background: linear-gradient(90deg, var(--sky), var(--blue));
+      transition: width 0.35s var(--ease);
+    }
+
+    /* Slide Base */
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 60px 80px 68px 80px;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-slide);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px);
+      transition: opacity 0.32s var(--ease), transform 0.32s var(--ease), visibility 0.32s;
+      z-index: 1;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+      z-index: 2;
+    }
+
+    /* Editorial Typography Header */
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--blue);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .eyebrow::before {
+      content: "";
+      display: inline-block;
+      width: 18px;
+      height: 2.5px;
+      background: var(--blue);
+      border-radius: 2px;
+    }
+
+    .h2-title {
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .h2-title .blue {
+      color: var(--blue);
+    }
+
+    .lead-desc {
+      font-size: 16.5px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-top: 10px;
+      letter-spacing: -0.01em;
+    }
+
+    /* =========================================================
+       SLIDE 1: COVER (Inspired by 11조 Page 1 - Open Air + Blur Star)
+       ========================================================= */
+    .s1-graphic {
+      position: absolute;
+      right: 40px;
+      top: 30px;
+      width: 560px;
+      height: 560px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .s1-blur-star {
+      position: absolute;
+      left: 20px;
+      top: 110px;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle at 45% 45%, rgba(147, 197, 253, 0.48), rgba(219, 234, 254, 0.08) 72%);
+      clip-path: path("M200 0 C232 132, 268 168, 400 200 C268 232, 232 268, 200 400 C168 268, 132 232, 0 200 C132 168, 168 132, 200 0 Z");
+      filter: blur(18px);
+    }
+
+    .s1-sharp-star {
+      position: absolute;
+      right: 35px;
+      top: 35px;
+      width: 250px;
+      height: 250px;
+      background: linear-gradient(145deg, #007BFF 0%, #38BDF8 100%);
+      clip-path: path("M125 0 C145 82, 168 105, 250 125 C168 145, 145 168, 125 250 C105 168, 82 145, 0 125 C82 105, 105 82, 125 0 Z");
+      opacity: 0.94;
+    }
+
+    .s1-frosted-veil {
+      position: absolute;
+      left: 110px;
+      top: 165px;
+      width: 270px;
+      height: 180px;
+      border-radius: 40px;
+      background: rgba(255, 255, 255, 0.42);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .s1-layout {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .s1-top-meta {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .s1-main {
+      margin-top: -10px;
+    }
+
+    .s1-title {
+      font-size: 64px;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+    }
+
+    .s1-title .blue {
+      color: var(--blue);
+    }
+
+    .s1-sub {
+      font-size: 24px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      margin-top: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .s1-question {
+      margin-top: 34px;
+      padding-left: 20px;
+      border-left: 3.5px solid var(--blue);
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.55;
+      color: var(--ink);
+      max-width: 660px;
+      letter-spacing: -0.015em;
+    }
+
+    .s1-footer {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+
+    .s1-narrative {
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: var(--ink-body);
+      max-width: 640px;
+    }
+
+    .s1-narrative strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .s1-stat-anchor {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      text-align: right;
+    }
+
+    .s1-stat-big {
+      font-size: 48px;
+      font-weight: 900;
+      color: var(--blue);
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .s1-stat-meta {
+      text-align: left;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    .s1-stat-meta span {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+
+    /* =========================================================
+       SLIDE 2: CURRENT SITUATION (Clean Split + Bold Infographic Bars)
+       ========================================================= */
+    .s2-body {
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr;
+      gap: 44px;
+      margin-top: 36px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .v-divider {
+      background: var(--line);
+      width: 1px;
+      height: 100%;
+    }
+
+    .s2-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .col-index {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .col-heading {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .col-sub {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      margin-bottom: 24px;
+    }
+
+    .editorial-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .editorial-list li {
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--ink-body);
+      padding-left: 18px;
+      position: relative;
+    }
+
+    .editorial-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    /* Architectural Stat Visuals (No Boxes) */
+    .stat-visual-block {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+    }
+
+    .stat-top-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .stat-hero-num {
+      font-size: 40px;
+      font-weight: 900;
+      color: var(--blue);
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .stat-hero-num small {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .stat-caption {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 8px;
+    }
+
+    .progress-bar-graphic {
+      width: 100%;
+      height: 12px;
+      background: #EDF2F7;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38BDF8, var(--blue));
+      border-radius: 999px;
+    }
+
+    /* =========================================================
+       SLIDE 3: SOCIOLOGICAL EXPLANATION (Venn Diagram + Wave Flow)
+       ========================================================= */
+    .s3-main {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 48px;
+      margin-top: 28px;
+      flex: 1;
+      align-items: center;
+    }
+
+    .venn-stage {
+      position: relative;
+      height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .venn-circle {
+      position: absolute;
+      width: 245px;
+      height: 245px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 28px;
+      transition: transform 0.3s var(--ease);
+    }
+
+    .venn-left {
+      left: 16px;
+      background: rgba(241, 245, 249, 0.92);
+      border: 1.5px solid #CBD5E1;
+      text-align: left;
+      padding-right: 54px;
+    }
+
+    .venn-right {
+      right: 16px;
+      background: rgba(0, 123, 255, 0.09);
+      border: 1.5px solid rgba(0, 123, 255, 0.35);
+      backdrop-filter: blur(6px);
+      text-align: right;
+      padding-left: 54px;
+    }
+
+    .venn-tag {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 6px;
+    }
+
+    .venn-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+
+    .venn-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-body);
+    }
+
+    .venn-center-badge {
+      position: relative;
+      z-index: 3;
+      background: var(--blue);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0, 123, 255, 0.28);
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    /* Right Side: Vertical Step Chain (No Boxes) */
+    .chain-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      position: relative;
+    }
+
+    .chain-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 14px 0;
+      position: relative;
+    }
+
+    .chain-step:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 17px;
+      top: 48px;
+      bottom: -14px;
+      width: 2px;
+      background: linear-gradient(180deg, var(--blue), #BFDBFE);
+    }
+
+    .chain-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .chain-step:last-child .chain-dot {
+      background: var(--blue);
+      color: #FFFFFF;
+    }
+
+    .chain-text h4 {
+      font-size: 17.5px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .chain-text p {
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .s3-quote-strip {
+      margin-top: 14px;
+      padding: 16px 0 0 0;
+      border-top: 1.5px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .s3-quote-strip p {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .s3-quote-strip p .blue {
+      color: var(--blue);
+    }
+
+    /* =========================================================
+       SLIDE 4: CORE ANALYSIS (Smooth SVG Ring + 11조 Pill Selector)
+       ========================================================= */
+    .s4-body {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 48px;
+      margin-top: 16px;
+      flex: 1;
+      align-items: center;
+    }
+
+    .ring-diagram {
+      position: relative;
+      width: 560px;
+      height: 490px;
+      margin: 0 auto;
+    }
+
+    .ring-center-text {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      width: 170px;
+    }
+
+    .ring-center-text span {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--blue);
+      margin-bottom: 4px;
+    }
+
+    .ring-center-text strong {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .loop-node {
+      position: absolute;
+      width: 178px;
+      text-align: center;
+      transition: transform 0.25s var(--ease), opacity 0.25s var(--ease);
+    }
+
+    .loop-node-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2.5px solid var(--blue);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      box-shadow: 0 4px 12px rgba(0, 123, 255, 0.15);
+      transition: all 0.25s var(--ease);
+    }
+
+    .loop-node-label {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.92);
+      padding: 4px 8px;
+      border-radius: 8px;
+      transition: all 0.25s var(--ease);
+    }
+
+    .loop-node.dimmed {
+      opacity: 0.32;
+    }
+
+    .loop-node.active .loop-node-pill {
+      background: var(--blue);
+      color: #FFFFFF;
+      transform: scale(1.18);
+    }
+
+    .loop-node.active .loop-node-label {
+      color: var(--blue);
+      font-weight: 800;
+    }
+
+    /* Node coordinates around 560x490 ring */
+    .ln-1 { top: 8px; left: 50%; transform: translateX(-50%); }
+    .ln-2 { top: 108px; right: 6px; }
+    .ln-3 { bottom: 108px; right: 6px; }
+    .ln-4 { bottom: 8px; left: 50%; transform: translateX(-50%); }
+    .ln-5 { bottom: 108px; left: 6px; }
+    .ln-6 { top: 108px; left: 6px; }
+
+    /* Right Side: 11조 Page 8 Inspired Pill Bar Tabs */
+    .pill-selector-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .selector-caption {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+
+    .pill-tab {
+      width: 100%;
+      padding: 15px 24px;
+      border-radius: 12px;
+      background: #CBD5E1;
+      color: #FFFFFF;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.25s var(--ease);
+    }
+
+    .pill-tab:hover {
+      background: #94A3B8;
+    }
+
+    .pill-tab.active {
+      background: var(--blue);
+      box-shadow: 0 10px 24px rgba(0, 123, 255, 0.26);
+    }
+
+    .pill-tab span.step-badge {
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .theory-detail-area {
+      margin-top: 14px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .theory-detail-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    .theory-detail-text {
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: var(--ink-body);
+    }
+
+    /* =========================================================
+       SLIDE 5: POLICY PROPOSALS (Minimal Editorial 3-Column)
+       ========================================================= */
+    .s5-columns {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 44px;
+      margin-top: 40px;
+      flex: 1;
+    }
+
+    .editorial-col {
+      border-top: 3px solid var(--ink);
+      padding-top: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .editorial-col.featured {
+      border-top-color: var(--blue);
+    }
+
+    .ed-num {
+      font-size: 42px;
+      font-weight: 900;
+      color: var(--blue);
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin-bottom: 18px;
+    }
+
+    .ed-title {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: var(--ink);
+      margin-bottom: 14px;
+      letter-spacing: -0.02em;
+    }
+
+    .ed-body {
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: var(--ink-body);
+    }
+
+    .ed-tags {
+      margin-top: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .s5-statement {
+      margin-top: 28px;
+      padding: 20px 28px;
+      background: var(--bg-tint);
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+      letter-spacing: -0.015em;
+    }
+
+    .s5-statement .blue {
+      color: var(--blue);
+    }
+
+    /* =========================================================
+       SLIDE 6: CONCLUSION (11조 Page 12 Inspired Typographic Finale)
+       ========================================================= */
+    .s6-ambient {
+      position: absolute;
+      right: -80px;
+      bottom: -80px;
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, rgba(0, 123, 255, 0.14), rgba(56, 189, 248, 0.03) 65%, transparent 75%);
+      filter: blur(24px);
+      pointer-events: none;
+    }
+
+    .s6-layout {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .s6-center {
+      my: auto;
+      margin-top: auto;
+      margin-bottom: auto;
+      max-width: 960px;
+    }
+
+    .s6-kicker-question {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .s6-headline {
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1.32;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .s6-headline .blue {
+      color: var(--blue);
+    }
+
+    .s6-subcopy {
+      margin-top: 28px;
+      font-size: 19px;
+      font-weight: 500;
+      line-height: 1.65;
+      color: var(--ink-body);
+    }
+
+    .s6-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* =========================================================
+       SLIDE 7: REFERENCES (Clean Academic Index)
+       ========================================================= */
+    .s7-cols {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 52px;
+      margin-top: 34px;
+      flex: 1;
+    }
+
+    .ref-group-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: 0.03em;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .ref-items {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .ref-items li {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink-body);
+    }
+
+    .ref-items li strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* =========================================================
+       FLOATING CONTROLS, SPEAKER NOTES & OVERVIEW
+       ========================================================= */
+    #controls {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      border-radius: 999px;
+      padding: 5px 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 100;
+      transition: bottom 0.28s var(--ease);
+    }
+
+    body.notes-open #controls {
+      bottom: 198px;
+    }
+
+    .ctrl-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .ctrl-btn.active {
+      background: var(--blue);
+      color: #FFFFFF;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .ctrl-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--line);
+    }
+
+    #slide-counter {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--ink);
+      padding: 0 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #notes-drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 180px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--line);
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.06);
+      transform: translateY(100%);
+      transition: transform 0.28s var(--ease);
+      z-index: 95;
+      padding: 16px 48px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.notes-open #notes-drawer {
+      transform: translateY(0);
+    }
+
+    .notes-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--blue);
+    }
+
+    #notes-body {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink-body);
+      overflow-y: auto;
+      user-select: text;
+    }
+
+    #overview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    #overview-modal.open {
+      display: flex;
+    }
+
+    .overview-panel {
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 1060px;
+      width: 100%;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+    }
+
+    .overview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .ov-item {
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      aspect-ratio: 16 / 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s;
+    }
+
+    .ov-item:hover {
+      border-color: var(--blue);
+      transform: translateY(-2px);
+    }
+
+    .ov-item.current {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+  </style>
+<style>
+.lead-desc{font-size:18px}.s1-narrative{font-size:16.5px;max-width:700px}.s1-stat-meta{font-size:14.5px}.s1-stat-meta span{font-size:13px}
+.col-sub{font-size:16px}.editorial-list li{font-size:17px}.stat-caption{font-size:16px}.venn-desc{font-size:14.5px}
+.chain-text p{font-size:15.5px}.loop-node-label{font-size:15px}.theory-detail-text{font-size:16px}.selector-caption{font-size:14px}
+.ed-tags{font-size:14px}.ref-items li{font-size:13.5px}.ref-items{gap:9px}
+.s5-columns{margin-top:24px}.ed-num{font-size:34px;margin-bottom:12px}.ed-title{margin-bottom:10px}
+.s5-statement{margin-top:18px;padding:14px 24px}.s5-note{font-size:15px;font-weight:600;color:var(--ink-muted);margin-top:6px}
+.s6-def{display:block;margin-top:16px;font-size:17px;font-weight:600;color:var(--blue-deep);line-height:1.6}
+</style>
+</head>
+<body>
+
+  <div id="viewport">
+    <main id="stage">
+      <div id="progress-track"><div id="progress-fill"></div></div>
+
+      <!-- SLIDE 1: 도입 -->
+      <section class="slide active" data-title="주소가 사다리의 입구다" data-section="01 · 도입">
+        <div class="s1-graphic">
+          <div class="s1-blur-star"></div>
+          <div class="s1-sharp-star"></div>
+          <div class="s1-frosted-veil"></div>
+        </div>
+
+        <div class="s1-layout">
+          <div class="s1-top-meta">지속가능한 인간의 삶과 행복을 위해 대한민국 도시에 던지는 제언</div>
+
+          <div class="s1-main">
+            <h1 class="s1-title"><span class="blue">주소</span>가<br />사다리의 입구다</h1>
+            <p class="s1-sub">교육 불평등의 도시 공간 지도</p>
+
+            <div class="s1-question">
+              “지속가능한 인간의 삶과 행복을 위해<br />도시는 공정한 기회의 입구를 어떻게 만들 수 있을까?”
+            </div>
+          </div>
+
+          <div class="s1-footer">
+            <p class="s1-narrative">교육은 계층 상승의 사다리로 불리지만, <strong>그 입구가 모든 사람에게 공평하게 열려 있는지</strong> 질문합니다. 이 발표에서 <strong>교육 기회의 공간적 불평등</strong>이란 사는 곳에 따라 접근할 수 있는 교육 자원의 질이 달라지는 것을 뜻합니다. 한국에서 학군은 거주지 선택의 핵심 기준이어서, 이 격차는 주거 구조를 통해 세대를 넘어 이어지며 도시의 지속가능성을 위협합니다.</p>
+            <div class="s1-stat-anchor">
+              <div class="s1-stat-big">47.6%</div>
+              <div class="s1-stat-meta">
+                6세 미만 영유아 사교육 참여율
+                <span>교육부 · 2024년 유아 사교육비 시험조사</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: 현재 상황 -->
+      <section class="slide" data-title="교육은 사람들의 거주와 이동을 결정한다" data-section="02 · 현재 상황">
+        <div class="eyebrow">02 · Current Reality</div>
+        <h2 class="h2-title">교육은 사람들의 <span class="blue">거주와 이동</span>을 결정한다</h2>
+        <p class="lead-desc">교육 불평등은 개인의 학업 성취를 넘어 도시 내부의 주거 분리와 도시 간 인구 쏠림을 구조화합니다.</p>
+
+        <div class="s2-body">
+          <!-- Left: 도시 내부 격차 -->
+          <div class="s2-col">
+            <div>
+              <div class="col-index">01 · URBAN INTERNAL GAP</div>
+              <h3 class="col-heading">도시 내부의 격차: 학군과 집값</h3>
+              <p class="col-sub">교육 환경 프리미엄이 만드는 주거 진입 장벽</p>
+              <ul class="editorial-list">
+                <li>우수 교육 환경과 학습 인프라가 밀집한 특정 학군지로 주거 수요 집중</li>
+                <li>교육 여건이 주택가격에 직접 반영되며 발생하는 주거비 양극화</li>
+                <li>가구의 경제적 자산 규모에 따라 접근 가능한 교육 환경이 초기부터 분리</li>
+              </ul>
+            </div>
+
+            <div class="stat-visual-block">
+              <div class="stat-top-row">
+                <span class="stat-hero-num">18,159건 <small>(2018 부산 아파트 실거래)</small></span>
+              </div>
+              
+              <p class="stat-caption">특목·자율고 입학률과 대학 진학률이 높을수록 아파트 가격도 높게 나타남 (이현석, 2020)</p>
+            </div>
+          </div>
+
+          <div class="v-divider"></div>
+
+          <!-- Right: 도시 간 격차 -->
+          <div class="s2-col">
+            <div>
+              <div class="col-index">02 · INTER-CITY GAP</div>
+              <h3 class="col-heading">도시 간 격차: 대학 서열과 청년 이동</h3>
+              <p class="col-sub">대학과 일자리의 수도권 집중 및 지역 소멸</p>
+              <ul class="editorial-list">
+                <li>상위권 대학과 양질의 일자리가 수도권에 고도로 집중된 공간 구조</li>
+                <li>진학과 취업을 매개로 한 청년 세대의 비수도권 이탈 가속화</li>
+                <li>정시 추가모집 후 미충원 대학 49곳 중 40곳(81.6%)이 지방대로, 정원 미달과 청년 유출이 맞물리는 악순환</li>
+              </ul>
+            </div>
+
+            <div class="stat-visual-block">
+              <div class="stat-top-row">
+                <span class="stat-hero-num">75.1%</span>
+              </div>
+              <div class="progress-bar-graphic">
+                <div class="progress-bar-fill" style="width: 75.1%;"></div>
+              </div>
+              <p class="stat-caption">비수도권 고교 출신 수도권 대학 진학자의 수도권 취업 비율</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: 사회학적 설명 -->
+      <section class="slide" data-title="교육은 사다리이자 재생산 장치다" data-section="03 · 사회학적 설명">
+        <div class="eyebrow">03 · Sociological Perspective</div>
+        <h2 class="h2-title">교육은 사다리이자 <span class="blue">재생산 장치</span>다</h2>
+        <p class="lead-desc">교육 기회가 보편화되더라도 질적 자원에 대한 접근 차이가 계층 구조를 재생산합니다.</p>
+
+        <div class="s3-main">
+          <!-- Left: Overlapping Venn Diagram (Inspired by 11조 Page 8) -->
+          <div class="venn-stage">
+            <div class="venn-circle venn-left">
+              <div class="venn-tag">Bourdieu</div>
+              <div class="venn-title">문화자본과<br />계층 재생산</div>
+              <div class="venn-desc">가정의 문화자본이 학교 성취로 전환되며 기존 계층 질서 유지</div>
+            </div>
+
+            <div class="venn-center-badge">질적 격차의<br />구조화</div>
+
+            <div class="venn-circle venn-right">
+              <div class="venn-tag">Lucas (2001)</div>
+              <div class="venn-title">효과적으로 유지된<br />불평등 (EMI)</div>
+              <div class="venn-desc">양적 보편화 이후 상층 계급의 우위 학군·트랙 독점</div>
+            </div>
+          </div>
+
+          <!-- Right: 4-Stage Mechanism -->
+          <div class="chain-list">
+            <div class="chain-step">
+              <div class="chain-dot">01</div>
+              <div class="chain-text">
+                <h4>경제적 자원의 차이</h4>
+                <p>가구 소득 및 자산 규모의 초기 격차</p>
+              </div>
+            </div>
+            <div class="chain-step">
+              <div class="chain-dot">02</div>
+              <div class="chain-text">
+                <h4>교육 정보와 주거 선택 능력의 차이</h4>
+                <p>입시·교육 정보 접근성과 원하는 학군지로 이동할 수 있는 주거 지불 능력</p>
+              </div>
+            </div>
+            <div class="chain-step">
+              <div class="chain-dot">03</div>
+              <div class="chain-text">
+                <h4>교육 자원 접근성 격차</h4>
+                <p>거주지에 따른 공교육·사교육·문화 인프라 밀도 차이</p>
+              </div>
+            </div>
+            <div class="chain-step">
+              <div class="chain-dot">04</div>
+              <div class="chain-text">
+                <h4>계층 재생산의 고착</h4>
+                <p>세대 간 사회경제적 지위의 대물림</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="s3-quote-strip">
+          <p><span class="blue">양적 기회의 확대</span>가 <span class="blue">질적 기회의 평등</span>을 보장하지는 않는다</p>
+          <span style="font-size:13px; font-weight:700; color:var(--ink-muted);">Lucas (2001)의 EMI 논의 요약</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: 핵심 분석 -->
+      <section class="slide" data-title="교육 불평등은 어떻게 도시 공간에서 재생산되는가" data-section="04 · 핵심 분석">
+        <div class="eyebrow">04 · Spatial Mechanism</div>
+        <h2 class="h2-title">교육 불평등은 어떻게 <span class="blue">도시 공간</span>에서 재생산되는가</h2>
+
+        <div class="s4-body">
+          <!-- Left: Continuous SVG Ring Cycle -->
+          <div class="ring-diagram">
+            <svg width="560" height="490" viewBox="0 0 560 490" style="position:absolute; inset:0; pointer-events:none;">
+              <defs>
+                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#60A5FA" />
+                  <stop offset="100%" stop-color="#007BFF" />
+                </linearGradient>
+                <marker id="arrowHead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#007BFF" />
+                </marker>
+              </defs>
+              <circle cx="280" cy="245" r="168" fill="none" stroke="#E2E8F0" stroke-width="10" />
+              <circle cx="280" cy="245" r="168" fill="none" stroke="url(#ringGrad)" stroke-width="4" stroke-dasharray="140 36" marker-end="url(#arrowHead)" />
+            </svg>
+
+            <div class="ring-center-text">
+              <span>SPATIAL LOOP</span>
+              <strong>도시 공간의<br />불평등 재생산 순환</strong>
+            </div>
+
+            <div class="loop-node ln-1" data-step="1">
+              <div class="loop-node-pill">1</div>
+              <div class="loop-node-label">교육 자원의<br />지역적 집중</div>
+            </div>
+
+            <div class="loop-node ln-2" data-step="2">
+              <div class="loop-node-pill">2</div>
+              <div class="loop-node-label">해당 지역의<br />주거 수요 증가</div>
+            </div>
+
+            <div class="loop-node ln-3" data-step="3">
+              <div class="loop-node-pill">3</div>
+              <div class="loop-node-label">교육 환경의<br />주택가격 반영</div>
+            </div>
+
+            <div class="loop-node ln-4" data-step="4">
+              <div class="loop-node-pill">4</div>
+              <div class="loop-node-label">경제력에 따른<br />거주 가능 지역 차이</div>
+            </div>
+
+            <div class="loop-node ln-5" data-step="5">
+              <div class="loop-node-pill">5</div>
+              <div class="loop-node-label">교육 자원<br />접근성 격차</div>
+            </div>
+
+            <div class="loop-node ln-6" data-step="6">
+              <div class="loop-node-pill">6</div>
+              <div class="loop-node-label">계층 간 교육 기회<br />격차 재생산</div>
+            </div>
+          </div>
+
+          <!-- Right: 11조 Page 8 Inspired Pill Selector -->
+          <div>
+            <div class="selector-caption">이론을 차례로 선택하며 연결된 순환 단계 확인</div>
+            <div class="pill-selector-stack">
+              <div class="pill-tab active" data-theory="tiebout" onclick="selectTheory('tiebout', this)">
+                <span>Tiebout (1956) · 거주지 선택</span>
+                <span class="step-badge">1 → 2 단계</span>
+              </div>
+              <div class="pill-tab" data-theory="black" onclick="selectTheory('black', this)">
+                <span>Black (1999) · 주택가격 자본화</span>
+                <span class="step-badge">3 → 4 단계</span>
+              </div>
+              <div class="pill-tab" data-theory="wilson" onclick="selectTheory('wilson', this)">
+                <span>Wilson (1987) · Sampson (2012)</span>
+                <span class="step-badge">5 → 6 단계</span>
+              </div>
+            </div>
+
+            <div class="theory-detail-area" id="theory-detail">
+              <div class="theory-detail-title">공공서비스와 거주지 선택 (‘발로 하는 투표’)</div>
+              <p class="theory-detail-text">
+                주민들은 선호하는 교육·공공서비스 수준을 제공하는 지역으로 이동합니다. 한국에서는 아파트 단지가 도시 주거의 지배적 형태여서(줄레조, 2007), 이 쏠림이 학군지 단지로의 주거 수요 집중으로 나타납니다.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: 정책 제언 -->
+      <section class="slide" data-title="주소와 관계없이 교육 기회에 접근할 수 있는 도시" data-section="05 · 정책 제언">
+        <div class="eyebrow">05 · Urban Policy Proposals</div>
+        <h2 class="h2-title"><span class="blue">주소와 관계없이</span> 교육 기회에 접근할 수 있는 도시</h2>
+        <p class="lead-desc">특정 학군에 편중된 자산 경쟁을 완화하고 생활권 단위의 보편적 교육 접근성을 보장하는 세 가지 제언입니다.</p>
+
+        <div class="s5-columns">
+          <div class="editorial-col featured">
+            <div>
+              <div class="ed-num">01</div>
+              <h3 class="ed-title">교육 자원의<br />공간적 분산</h3>
+              <p class="ed-body">학교·공공도서관·방과후 프로그램·문화시설을 특정 학군지가 아닌 생활권 단위로 촘촘히 연계하여 거주지 인근에서 양질의 학습 자원을 누리도록 합니다.</p>
+            </div>
+            <div class="ed-tags">순환 1·5단계 · #생활권_단위_연계</div>
+          </div>
+
+          <div class="editorial-col">
+            <div>
+              <div class="ed-num">02</div>
+              <h3 class="ed-title">교육 접근성의<br />공간적 공개</h3>
+              <p class="ed-body">입시 실적 위주의 학군 서열 정보가 아니라, 공공도서관 이동 시간, 공공 교육시설 밀도, 통학 안전성 등 실제 생활권 접근성 지표를 공개해, 가격 신호의 기준을 입시 실적에서 접근성으로 바꿉니다.</p>
+            </div>
+            <div class="ed-tags">순환 2·3단계 · #접근성_지표_공개</div>
+          </div>
+
+          <div class="editorial-col">
+            <div>
+              <div class="ed-num">03</div>
+              <h3 class="ed-title">교육 공간의<br />미래형 재설계</h3>
+              <p class="ed-body">학령인구 감소에 대응하여 유휴 학교 공간을 돌봄, 평생교육, 지역 문화 활동이 결합된 개방형 지역 공공거점으로 전환합니다.</p>
+            </div>
+            <div class="ed-tags">순환 5·6단계 · #지역_공공거점</div>
+          </div>
+        </div>
+
+        <div class="s5-statement">
+          “모든 지역을 똑같이 만드는 것이 아니라, <span class="blue">지역 간 차이가 개인의 기본적인 삶의 기회를 결정하지 않도록</span> 설계해야 한다.”
+          <div class="s5-note">한계: 부산에서 선지원 후추첨제 이후에도 학군 효과가 남았듯(이광현, 2010), 자원 분산만으로는 가격 격차를 해소하기 어렵습니다.</div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: 결론 -->
+      <section class="slide" data-title="사다리의 입구는 누가 놓았는가?" data-section="06 · 결론">
+        <div class="s6-ambient"></div>
+        <div class="s6-layout">
+          <div class="eyebrow">06 · Conclusion</div>
+
+          <div class="s6-center">
+            <div class="s6-kicker-question">사다리의 입구는 누가 놓았는가?</div>
+            <h2 class="s6-headline">
+              지속가능한 도시는 <span class="blue">어디에 살든</span><br />
+              동등한 질의 교육 기회에 접근할 수 있는 도시다.
+            </h2>
+            <p class="s6-subcopy">사다리의 입구는 한 주체가 놓은 것이 아닙니다. 학군 배정 제도, 입시 성과를 가격에 반영하는 주택시장, 가구의 합리적 선택이 쌓여 만든 <strong>구조</strong>입니다.<span class="s6-def">여기서 기회의 평등이란 형식적으로 열려 있는 것이 아니라, 사는 곳과 관계없이 접근 가능한 자원의 질이 보장되는 실질적 평등을 뜻합니다.</span></p>
+          </div>
+
+          <div class="s6-footer">
+            <span>주소가 사다리의 입구다 — 교육 불평등의 도시 공간 지도</span>
+            <span>지속가능한 인간의 삶과 행복을 위해 대한민국 도시에 던지는 제언</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: 참고문헌 -->
+      <section class="slide" data-title="참고문헌" data-section="07 · 참고문헌">
+        <div class="eyebrow">07 · References</div>
+        <h2 class="h2-title">참고문헌</h2>
+
+        <div class="s7-cols">
+          <div>
+            <div class="ref-group-title">학술 문헌 (Academic Literature)</div>
+            <ul class="ref-items">
+              <li><strong>Black, S. E. (1999).</strong> Do better schools matter? Parental valuation of elementary education. <em>Quarterly Journal of Economics</em>, 114(2), 577–599.</li>
+              <li><strong>Bourdieu, P., &amp; Passeron, J.-C. (1970).</strong> <em>La reproduction: Éléments pour une théorie du système d'enseignement.</em> Paris: Les Éditions de Minuit.</li>
+              <li><strong>Lucas, S. R. (2001).</strong> Effectively maintained inequality: Education transitions, track mobility, and social background effects. <em>American Journal of Sociology</em>, 106(6), 1642–1690.</li>
+              <li><strong>Sampson, R. J. (2012).</strong> <em>Great American City: Chicago and the Enduring Neighborhood Effect.</em> University of Chicago Press.</li>
+              <li><strong>Tiebout, C. M. (1956).</strong> A pure theory of local expenditures. <em>Journal of Political Economy</em>, 64(5), 416–424.</li>
+              <li><strong>Wilson, W. J. (1987).</strong> <em>The Truly Disadvantaged: The Inner City, the Underclass, and Public Policy.</em> University of Chicago Press.</li>
+              <li><strong>줄레조, 발레리 (2007).</strong> 『아파트 공화국: 프랑스 지리학자가 본 한국의 아파트』. 길벗.</li>
+              <li><strong>이광현 (2010).</strong> 학군명성과 교육환경·결과 변수가 아파트 가격에 미치는 영향 분석. <em>주택연구</em>, 18(1), 69–88.</li>
+              <li><strong>이현석 (2020).</strong> 교육환경이 아파트 가격에 미치는 영향. <em>부동산 도시연구</em>, 13(1), 47–61.</li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="ref-group-title">통계 · 정책 자료 (Statistical &amp; Policy Sources)</div>
+            <ul class="ref-items">
+              <li><strong>교육부 (2024).</strong> 「2024년 유아 사교육비 시험조사 결과」 — 6세 미만 영유아 사교육 참여율 47.6%</li>
+              <li><strong>교육부 · 한국대학교육협의회.</strong> 대학알리미 대입 정시 추가모집 현황 통계 — 미충원 대학 49곳 중 지방대 40곳</li>
+              <li><strong>한국고용정보원 · 교육부.</strong> 대졸자 직업이동 경로조사(GOMS) — 비수도권 고교 출신 수도권 대학 진학자의 수도권 취업 비율 75.1%</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Minimal Floating Controls -->
+  <nav id="controls">
+    <button class="ctrl-btn" id="btn-prev" onclick="prevSlide()">← 이전</button>
+    <span id="slide-counter">01 / 07</span>
+    <button class="ctrl-btn" id="btn-next" onclick="nextSlide()">다음 →</button>
+    <div class="ctrl-sep"></div>
+    <button class="ctrl-btn" id="btn-notes" onclick="toggleNotes()">발표자 노트 (N)</button>
+    <button class="ctrl-btn" id="btn-overview" onclick="toggleOverview()">개요 (G)</button>
+    <button class="ctrl-btn" id="btn-fullscreen" onclick="toggleFullscreen()">전체화면 (F)</button>
+  </nav>
+
+  <!-- Speaker Notes Drawer -->
+  <aside id="notes-drawer">
+    <div class="notes-top">
+      <span id="notes-label">SPEAKER NOTES · 슬라이드 1</span>
+      <button class="ctrl-btn" onclick="toggleNotes()">닫기 ✕</button>
+    </div>
+    <div id="notes-body"></div>
+  </aside>
+
+  <!-- Overview Modal -->
+  <div id="overview-modal" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-panel">
+      <div class="overview-header">
+        <h3 style="font-size:18px; font-weight:800;">전체 슬라이드 개요</h3>
+        <button class="ctrl-btn" onclick="toggleOverview()">닫기 (Esc) ✕</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const speakerNotes = [
+  "안녕하십니까. ‘주소가 사다리의 입구다’를 주제로 발표하겠습니다. 교육은 계층 상승의 사다리라 불리지만, 그 입구가 모두에게 공평하게 열려 있는지 묻고자 합니다. 여기서 교육 기회의 공간적 불평등이란 사는 곳에 따라 접근 가능한 교육 자원의 질이 달라지는 것입니다. 한국에서 학군은 거주지 선택의 핵심 기준이고, 이 격차가 세대를 넘어 이어져 도시의 지속가능성을 위협하기에 이 주제를 택했습니다.",
+  "교육은 사람들의 거주와 이동을 좌우합니다. 도시 내부에서는 부산 아파트 실거래 1만 8천여 건을 분석한 연구에서 특목·자율고 입학률과 대학 진학률이 높을수록 집값도 높았습니다. 도시 간에는 대학과 일자리가 수도권에 집중되어, 정시 추가모집 후 미충원 대학 49곳 중 40곳이 지방대였고 비수도권 출신 수도권 대학 진학자의 75.1%가 수도권에 취업합니다.",
+  "사회학은 교육의 이러한 이중적 성격을 설명해 왔습니다. 부르디외는 가정의 문화자본이 학교 성취로 전환되며 계층이 재생산된다고 보았고, 루카스는 2001년 ‘효과적으로 유지된 불평등’ 이론을 통해 교육 기회가 양적으로 확대될수록 상층 계급이 우위 학군이나 트랙 같은 질적 차이를 선점한다고 분석했습니다. 결국 경제적 자원의 차이가 교육 정보와 주거 선택 능력의 차이를 낳고, 이것이 교육 자원 접근성 격차와 계층 재생산으로 고착됩니다. 양적 기회의 확대가 질적 기회의 평등을 보장하지는 않는 것입니다.",
+  "이 불평등은 공간에서 어떻게 순환할까요? 교육 자원이 집중되면 주거 수요가 늘고, 교육 환경이 집값에 반영되며, 경제력에 따라 거주 지역이 갈리고, 접근성 격차가 기회 격차를 재생산합니다. 티부의 거주지 선택은 1, 2단계를 설명합니다. (블랙 클릭) 블랙의 자본화 연구는 3, 4단계를 보여 줍니다. (윌슨 클릭) 윌슨과 샘슨의 이웃 효과는 5, 6단계를 설명합니다.",
+  "이 순환을 끊을 세 가지 제언입니다. 첫째, 학교·도서관·방과후·문화시설을 생활권 단위로 연계해 교육 자원을 분산합니다. 둘째, 입시 실적 대신 접근성 지표를 공개해, 가격이 반응하는 신호의 기준을 바꿉니다. 셋째, 학령인구 감소로 비는 학교를 돌봄·평생교육의 지역 거점으로 바꿉니다. 다만 부산에서 선지원 후추첨제 이후에도 학군 효과가 남았듯, 분산만으로는 가격 격차를 해소하기 어렵습니다.",
+  "다시 묻습니다. 사다리의 입구는 누가 놓았습니까? 한 주체가 아니라, 학군 배정 제도와 입시 성과를 가격에 반영하는 주택시장, 가구의 합리적 선택이 쌓인 구조입니다. 지속가능한 도시는 어디에 살든 동등한 질의 교육 기회에 접근할 수 있는 도시이며, 평등은 형식이 아닌 실질적 평등을 뜻합니다. 감사합니다.",
+  "참고문헌입니다."
+];
+
+    const theoryData = {
+      tiebout: {
+        steps: [1, 2],
+        title: "공공서비스와 거주지 선택 (‘발로 하는 투표’)",
+        text: "주민들은 선호하는 교육·공공서비스 수준을 제공하는 지역으로 이동합니다. 한국에서는 아파트 단지가 도시 주거의 지배적 형태여서(줄레조, 2007), 이 쏠림이 학군지 단지로의 주거 수요 집중으로 나타납니다."
+      },
+      black: {
+        steps: [3, 4],
+        title: "학교의 질과 주택가격 자본화",
+        text: "학교의 질적 차이는 주택가격에 반영됩니다. 부산 아파트 실거래 분석에서도 특목·자율고 입학률과 대학 진학률은 가격에 양(+)의 영향을 미쳤고(이현석, 2020), 그 결과 경제력이 거주 가능 지역을 가르는 진입 장벽이 됩니다."
+      },
+      wilson: {
+        steps: [5, 6],
+        title: "지역 환경과 이웃 효과 (Neighborhood Effect)",
+        text: "거주 지역의 공공·사회적 인프라와 또래 및 이웃 환경은 아동·청소년의 발달과 교육 기회에 지속적인 영향을 미치며, 세대 간 계층 격차를 공간적으로 재생산합니다."
+      }
+    };
+
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentIndex = 0;
+
+    const stage = document.getElementById('stage');
+    const progressFill = document.getElementById('progress-fill');
+    const slideCounter = document.getElementById('slide-counter');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const notesBody = document.getElementById('notes-body');
+    const notesLabel = document.getElementById('notes-label');
+    const overviewModal = document.getElementById('overview-modal');
+    const overviewGrid = document.getElementById('overview-grid');
+
+    function fitStage() {
+      const notesOffset = document.body.classList.contains('notes-open') ? 185 : 0;
+      const availW = window.innerWidth - 32;
+      const availH = window.innerHeight - 72 - notesOffset;
+      const scale = Math.min(availW / 1280, availH / 720, 1.35);
+      stage.style.transform = `scale(${Math.max(scale, 0.3)})`;
+    }
+
+    function goToSlide(index) {
+      if (index < 0 || index >= totalSlides) return;
+      currentIndex = index;
+
+      slides.forEach((s, i) => s.classList.toggle('active', i === currentIndex));
+      progressFill.style.width = `${((currentIndex + 1) / totalSlides) * 100}%`;
+      slideCounter.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+      btnPrev.disabled = currentIndex === 0;
+      btnNext.disabled = currentIndex === totalSlides - 1;
+
+      notesLabel.textContent = `SPEAKER NOTES · 슬라이드 ${currentIndex + 1} (${slides[currentIndex].dataset.title})`;
+      notesBody.textContent = speakerNotes[currentIndex];
+
+      if (overviewModal.classList.contains('open')) renderOverview();
+    }
+
+    function nextSlide() { if (currentIndex < totalSlides - 1) goToSlide(currentIndex + 1); }
+    function prevSlide() { if (currentIndex > 0) goToSlide(currentIndex - 1); }
+
+    function toggleNotes() {
+      document.body.classList.toggle('notes-open');
+      document.getElementById('btn-notes').classList.toggle('active', document.body.classList.contains('notes-open'));
+      fitStage();
+    }
+
+    function renderOverview() {
+      overviewGrid.innerHTML = '';
+      slides.forEach((slide, idx) => {
+        const item = document.createElement('div');
+        item.className = 'ov-item' + (idx === currentIndex ? ' current' : '');
+        item.innerHTML = `
+          <div>
+            <div style="font-size:12px; font-weight:800; color:var(--blue);">${String(idx + 1).padStart(2, '0')}</div>
+            <div style="font-size:14.5px; font-weight:800; margin-top:6px; line-height:1.35;">${slide.dataset.title}</div>
+          </div>
+          <div style="font-size:11.5px; color:var(--ink-muted); font-weight:600;">${slide.dataset.section}</div>
+        `;
+        item.onclick = () => { goToSlide(idx); toggleOverview(false); };
+        overviewGrid.appendChild(item);
+      });
+    }
+
+    function toggleOverview(force) {
+      const open = typeof force === 'boolean' ? force : !overviewModal.classList.contains('open');
+      overviewModal.classList.toggle('open', open);
+      document.getElementById('btn-overview').classList.toggle('active', open);
+      if (open) renderOverview();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    function selectTheory(key, el) {
+      document.querySelectorAll('.pill-tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+
+      const info = theoryData[key];
+      document.getElementById('theory-detail').innerHTML = `
+        <div class="theory-detail-title">${info.title}</div>
+        <p class="theory-detail-text">${info.text}</p>
+      `;
+
+      document.querySelectorAll('.loop-node').forEach(node => {
+        const step = Number(node.dataset.step);
+        if (info.steps.includes(step)) {
+          node.classList.add('active');
+          node.classList.remove('dimmed');
+        } else {
+          node.classList.remove('active');
+          node.classList.add('dimmed');
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && overviewModal.classList.contains('open')) {
+        toggleOverview(false);
+        return;
+      }
+      if (overviewModal.classList.contains('open')) return;
+
+      switch (e.key) {
+        case 'ArrowRight':
+        case ' ':
+        case 'PageDown':
+          e.preventDefault(); nextSlide(); break;
+        case 'ArrowLeft':
+        case 'PageUp':
+          e.preventDefault(); prevSlide(); break;
+        case 'Home':
+          e.preventDefault(); goToSlide(0); break;
+        case 'End':
+          e.preventDefault(); goToSlide(totalSlides - 1); break;
+        case 'n': case 'N': toggleNotes(); break;
+        case 'g': case 'G': toggleOverview(); break;
+        case 'f': case 'F': toggleFullscreen(); break;
+      }
+    });
+
+    window.addEventListener('resize', fitStage);
+    document.addEventListener('fullscreenchange', () => {
+      document.getElementById('btn-fullscreen').classList.toggle('active', !!document.fullscreenElement);
+      setTimeout(fitStage, 60);
+    });
+
+    // Init
+    goToSlide(0);
+    selectTheory('tiebout', document.querySelector('.pill-tab.active'));
+    fitStage();
+  </script>
+</body>
+</html>
